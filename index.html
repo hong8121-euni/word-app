@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#3D5AFE">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="영단어1000">
+<link rel="manifest" href="manifest.json">
+<title>초등 영단어 1000</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+  body{font-family:'Apple SD Gothic Neo','Noto Sans KR',sans-serif;background:#EEF2FF;min-height:100vh;display:flex;justify-content:center;}
+  #app{width:100%;max-width:480px;display:flex;flex-direction:column;min-height:100vh;background:#EEF2FF;}
+
+  /* 헤더 */
+  .header{background:#fff;padding:14px 20px 10px;box-shadow:0 2px 6px #1A1A2E10;}
+  .header-row{display:flex;justify-content:space-between;align-items:center;}
+  .header-title{font-size:20px;font-weight:700;color:#3D5AFE;}
+  .level-btn{background:none;border:none;color:#3D5AFE;font-size:14px;font-weight:600;cursor:pointer;padding:4px 8px;border-radius:8px;}
+  .level-btn:active{background:#EEF2FF;}
+  .level-name{font-size:13px;color:#6B7280;margin-top:2px;}
+  .progress-label{font-size:12px;color:#6B7280;margin-top:4px;}
+  .progress-bar-bg{background:#DDE3FF;border-radius:99px;height:6px;margin-top:4px;overflow:hidden;}
+  .progress-bar-fill{background:#3D5AFE;height:100%;border-radius:99px;transition:width .4s;}
+
+  /* 탭 */
+  .tab-bar{background:#fff;display:flex;justify-content:center;gap:4px;padding:6px 0;box-shadow:0 2px 4px #1A1A2E10;}
+  .tab-btn{background:none;border:none;font-size:14px;font-weight:600;padding:6px 18px;border-radius:20px;cursor:pointer;color:#9CA3AF;transition:color .2s,background .2s;}
+  .tab-btn.active{color:#3D5AFE;background:#EEF2FF;}
+
+  /* 바디 */
+  .body{flex:1;padding:16px;overflow-y:auto;}
+
+  /* 카드 */
+  .card{background:#fff;border-radius:24px;border:1.5px solid #E0E8FF;box-shadow:0 6px 20px #3D5AFE22;width:100%;padding:0;cursor:pointer;user-select:none;transition:transform .1s;position:relative;height:220px;display:flex;flex-direction:column;justify-content:center;align-items:center;}
+  .card:active{transform:scale(.98);}
+  .card-main{font-size:46px;font-weight:700;color:#1A1A2E;text-align:center;}
+  .card-sub{font-size:20px;color:#6B7280;text-align:center;margin-top:6px;}
+  .card-hint{font-size:12px;color:#9CA3AF;text-align:center;position:absolute;bottom:14px;width:100%;}
+  .card-actions{position:absolute;top:10px;right:10px;display:flex;gap:4px;}
+  .icon-btn{background:none;border:none;font-size:22px;cursor:pointer;padding:4px;border-radius:50%;line-height:1;}
+  .icon-btn:active{background:#F3F4F6;}
+
+  /* 네비게이션 버튼 */
+  .nav-row{display:flex;justify-content:center;align-items:center;gap:20px;margin-top:14px;}
+  .nav-btn{border:1.5px solid #3D5AFE;border-radius:12px;padding:10px 22px;font-size:14px;font-weight:600;cursor:pointer;transition:background .15s;}
+  .nav-btn.prev{background:#fff;color:#3D5AFE;}
+  .nav-btn.next{background:#3D5AFE;color:#fff;border-color:#3D5AFE;}
+  .nav-btn:active{opacity:.8;}
+  .nav-counter{font-size:14px;color:#6B7280;font-weight:500;min-width:60px;text-align:center;}
+
+  /* 퀴즈 */
+  .quiz-meta{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;}
+  .quiz-counter-text{font-size:13px;color:#6B7280;}
+  .quiz-score-text{font-size:13px;color:#3D5AFE;font-weight:600;}
+  .quiz-q-card{background:#fff;border-radius:20px;border:1.5px solid #E0E8FF;box-shadow:0 4px 16px #3D5AFE1A;padding:18px;min-height:100px;display:flex;align-items:center;justify-content:center;margin-bottom:14px;}
+  .quiz-question{font-size:26px;font-weight:700;color:#1A1A2E;text-align:center;line-height:1.4;}
+  .choice-btn{width:100%;background:#fff;border:1.5px solid #CCDDFF;border-radius:14px;padding:14px;font-size:16px;font-weight:600;color:#1A1A2E;cursor:pointer;margin-bottom:8px;text-align:center;transition:background .15s,border-color .15s;-webkit-tap-highlight-color:transparent;}
+  .choice-btn:active{background:#F0F4FF;}
+  .choice-btn.correct{background:#E8F5E9;border-color:#43A047;color:#2E7D32;}
+  .choice-btn.wrong{background:#FFEBEE;border-color:#E53935;color:#C62828;}
+  .choice-btn.disabled{pointer-events:none;}
+  .quiz-result{font-size:17px;font-weight:700;text-align:center;min-height:26px;margin:4px 0;}
+  .quiz-next-btn{display:none;background:#3D5AFE;color:#fff;border:none;border-radius:14px;padding:13px 32px;font-size:16px;font-weight:700;cursor:pointer;margin:8px auto 0;display:block;}
+  .quiz-next-btn:active{opacity:.85;}
+
+  /* 즐겨찾기 */
+  .fav-card{background:#FFF8E1;border:1.5px solid #FFE08A;box-shadow:0 6px 20px #FFC10722;}
+  .fav-empty{text-align:center;color:#9CA3AF;font-size:15px;line-height:1.7;padding:40px 0;}
+
+  /* 레벨 오버레이 */
+  .overlay-bg{display:none;position:fixed;inset:0;background:#00000055;z-index:100;justify-content:center;align-items:center;}
+  .overlay-bg.show{display:flex;}
+  .overlay-box{background:#fff;border-radius:20px;padding:20px;width:90%;max-width:440px;max-height:80vh;overflow-y:auto;box-shadow:0 10px 30px #00000033;}
+  .overlay-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
+  .overlay-title{font-size:18px;font-weight:700;color:#1A1A2E;}
+  .close-btn{background:none;border:none;font-size:22px;cursor:pointer;color:#6B7280;line-height:1;}
+  .level-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;}
+  .level-card{border-radius:14px;padding:12px;cursor:pointer;border:1.5px solid #E0E8FF;background:#fff;text-align:left;transition:background .15s;}
+  .level-card.current{background:#3D5AFE;border-color:#3D5AFE;}
+  .level-card-name{font-size:13px;font-weight:700;}
+  .level-card.current .level-card-name{color:#fff;}
+  .level-card-progress{font-size:11px;color:#6B7280;margin-top:2px;}
+  .level-card.current .level-card-progress{color:#FFFFFFBB;}
+  .level-pbar-bg{background:#DDE3FF;border-radius:99px;height:4px;margin-top:6px;overflow:hidden;}
+  .level-card.current .level-pbar-bg{background:#FFFFFF44;}
+  .level-pbar-fill{background:#3D5AFE;height:100%;border-radius:99px;}
+  .level-card.current .level-pbar-fill{background:#fff;}
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- 헤더 -->
+  <div class="header">
+    <div class="header-row">
+      <span class="header-title">초등 영단어 1000</span>
+      <button class="level-btn" onclick="showLevelOverlay()">레벨 변경 ▾</button>
+    </div>
+    <div class="level-name" id="levelName"></div>
+    <div class="progress-label" id="progressLabel"></div>
+    <div class="progress-bar-bg"><div class="progress-bar-fill" id="progressFill" style="width:0%"></div></div>
+  </div>
+
+  <!-- 탭 -->
+  <div class="tab-bar">
+    <button class="tab-btn active" id="tab-study" onclick="switchMode('study')">📖 학습</button>
+    <button class="tab-btn" id="tab-quiz" onclick="switchMode('quiz')">✏️ 퀴즈</button>
+    <button class="tab-btn" id="tab-fav" onclick="switchMode('fav')">⭐ 즐겨찾기</button>
+  </div>
+
+  <!-- 바디 -->
+  <div class="body">
+    <!-- 학습 모드 -->
+    <div id="view-study">
+      <div class="card" id="studyCard" onclick="flipStudyCard()">
+        <div class="card-actions">
+          <button class="icon-btn" id="favBtn" onclick="event.stopPropagation();toggleFav()">☆</button>
+          <button class="icon-btn" onclick="event.stopPropagation();speakWord()">🔊</button>
+        </div>
+        <div class="card-main" id="cardMain"></div>
+        <div class="card-sub" id="cardSub"></div>
+        <div class="card-hint" id="cardHint">탭하여 뒤집기</div>
+      </div>
+      <div class="nav-row">
+        <button class="nav-btn prev" onclick="moveStudy(-1)">◀ 이전</button>
+        <span class="nav-counter" id="studyCounter"></span>
+        <button class="nav-btn next" onclick="moveStudy(1)">다음 ▶</button>
+      </div>
+    </div>
+
+    <!-- 퀴즈 모드 -->
+    <div id="view-quiz" style="display:none">
+      <div class="quiz-meta">
+        <span class="quiz-counter-text" id="quizCounter"></span>
+        <span class="quiz-score-text" id="quizScore"></span>
+      </div>
+      <div class="quiz-q-card">
+        <div class="quiz-question" id="quizQuestion"></div>
+      </div>
+      <div id="choiceArea"></div>
+      <div class="quiz-result" id="quizResult"></div>
+      <button class="quiz-next-btn" id="quizNextBtn" onclick="nextQuiz()" style="display:none">다음 문제 ▶</button>
+    </div>
+
+    <!-- 즐겨찾기 모드 -->
+    <div id="view-fav" style="display:none">
+      <div class="fav-empty" id="favEmpty">⭐ 즐겨찾기한 단어가 없어요.<br>학습 모드에서 ☆를 눌러 추가하세요!</div>
+      <div id="favContent" style="display:none">
+        <div class="card fav-card" id="favCard" onclick="flipFavCard()">
+          <div class="card-actions">
+            <button class="icon-btn" id="favRmBtn" onclick="event.stopPropagation();removeFav()">★</button>
+            <button class="icon-btn" onclick="event.stopPropagation();favSpeak()">🔊</button>
+          </div>
+          <div class="card-main" id="favCardMain"></div>
+          <div class="card-sub" id="favCardSub"></div>
+          <div class="card-hint" id="favCardHint">탭하여 뒤집기</div>
+        </div>
+        <div class="nav-row">
+          <button class="nav-btn prev" onclick="moveFav(-1)">◀ 이전</button>
+          <span class="nav-counter" id="favCounter"></span>
+          <button class="nav-btn next" onclick="moveFav(1)">다음 ▶</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 레벨 선택 오버레이 -->
+<div class="overlay-bg" id="levelOverlay" onclick="hideLevelOverlay(event)">
+  <div class="overlay-box" onclick="event.stopPropagation()">
+    <div class="overlay-header">
+      <span class="overlay-title">레벨 선택</span>
+      <button class="close-btn" onclick="hideLevelOverlay()">✕</button>
+    </div>
+    <hr style="border:none;border-top:1px solid #E0E8FF;">
+    <div class="level-grid" id="levelGrid"></div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════
+//  단어 데이터
+// ══════════════════════════════════════════
+const ALL_WORDS = [
+  {ko:"나",en:"I",pron:"[아이]"},{ko:"너",en:"You",pron:"[유]"},{ko:"그",en:"He",pron:"[히]"},{ko:"그녀",en:"She",pron:"[쉬]"},{ko:"우리",en:"We",pron:"[위]"},{ko:"그들",en:"They",pron:"[데이]"},{ko:"이것",en:"This",pron:"[디스]"},{ko:"저것",en:"That",pron:"[댓]"},{ko:"아빠",en:"Dad",pron:"[대드]"},{ko:"엄마",en:"Mom",pron:"[맘]"},
+  {ko:"형/오빠",en:"Brother",pron:"[브라더]"},{ko:"언니/누나",en:"Sister",pron:"[시스터]"},{ko:"할아버지",en:"Grandfather",pron:"[그랜드파더]"},{ko:"할머니",en:"Grandmother",pron:"[그랜드마더]"},{ko:"삼촌",en:"Uncle",pron:"[엉클]"},{ko:"이모/고모",en:"Aunt",pron:"[앤트]"},{ko:"사촌",en:"Cousin",pron:"[커즌]"},{ko:"아기",en:"Baby",pron:"[베이비]"},{ko:"아이",en:"Child",pron:"[차일드]"},{ko:"친구",en:"Friend",pron:"[프렌드]"},
+  {ko:"안녕",en:"Hello",pron:"[헬로]"},{ko:"안녕히 가세요",en:"Goodbye",pron:"[굿바이]"},{ko:"감사합니다",en:"Thank you",pron:"[땡큐]"},{ko:"미안합니다",en:"Sorry",pron:"[쏘리]"},{ko:"괜찮아요",en:"OK",pron:"[오케이]"},{ko:"네",en:"Yes",pron:"[예스]"},{ko:"아니요",en:"No",pron:"[노]"},{ko:"이름",en:"Name",pron:"[네임]"},{ko:"나이",en:"Age",pron:"[에이지]"},{ko:"남자",en:"Boy",pron:"[보이]"},
+  {ko:"여자",en:"Girl",pron:"[걸]"},{ko:"사람",en:"Person",pron:"[퍼슨]"},{ko:"가족",en:"Family",pron:"[패밀리]"},{ko:"부모님",en:"Parents",pron:"[페런츠]"},{ko:"이웃",en:"Neighbor",pron:"[네이버]"},{ko:"좋아하다",en:"Like",pron:"[라이크]"},{ko:"사랑하다",en:"Love",pron:"[러브]"},{ko:"행복하다",en:"Happy",pron:"[해피]"},{ko:"슬프다",en:"Sad",pron:"[새드]"},{ko:"화나다",en:"Angry",pron:"[앵그리]"},
+  {ko:"무섭다",en:"Scared",pron:"[스케어드]"},{ko:"웃음",en:"Smile",pron:"[스마일]"},{ko:"울음",en:"Cry",pron:"[크라이]"},{ko:"놀다",en:"Play",pron:"[플레이]"},{ko:"자다",en:"Sleep",pron:"[슬립]"},{ko:"먹다",en:"Eat",pron:"[잇]"},{ko:"마시다",en:"Drink",pron:"[드링크]"},{ko:"걷다",en:"Walk",pron:"[워크]"},{ko:"뛰다",en:"Run",pron:"[런]"},{ko:"보다",en:"See",pron:"[씨]"},
+  {ko:"듣다",en:"Listen",pron:"[리슨]"},{ko:"말하다",en:"Speak",pron:"[스피크]"},{ko:"읽다",en:"Read",pron:"[리드]"},{ko:"쓰다",en:"Write",pron:"[라이트]"},{ko:"생각하다",en:"Think",pron:"[씽크]"},{ko:"알다",en:"Know",pron:"[노]"},{ko:"원하다",en:"Want",pron:"[원트]"},{ko:"필요하다",en:"Need",pron:"[니드]"},{ko:"오다",en:"Come",pron:"[컴]"},{ko:"가다",en:"Go",pron:"[고]"},
+  {ko:"크다",en:"Big",pron:"[빅]"},{ko:"작다",en:"Small",pron:"[스몰]"},{ko:"길다",en:"Long",pron:"[롱]"},{ko:"짧다",en:"Short",pron:"[쇼트]"},{ko:"빠르다",en:"Fast",pron:"[패스트]"},{ko:"느리다",en:"Slow",pron:"[슬로]"},{ko:"높다",en:"High",pron:"[하이]"},{ko:"낮다",en:"Low",pron:"[로]"},{ko:"많다",en:"Many",pron:"[매니]"},{ko:"적다",en:"Few",pron:"[퓨]"},
+  {ko:"좋다",en:"Good",pron:"[굿]"},{ko:"나쁘다",en:"Bad",pron:"[배드]"},{ko:"예쁘다",en:"Pretty",pron:"[프리티]"},{ko:"귀엽다",en:"Cute",pron:"[큐트]"},{ko:"새것",en:"New",pron:"[뉴]"},{ko:"오래된",en:"Old",pron:"[올드]"},{ko:"뜨겁다",en:"Hot",pron:"[핫]"},{ko:"차갑다",en:"Cold",pron:"[콜드]"},{ko:"배고프다",en:"Hungry",pron:"[헝그리]"},{ko:"목마르다",en:"Thirsty",pron:"[서스티]"},
+  {ko:"피곤하다",en:"Tired",pron:"[타이어드]"},{ko:"아프다",en:"Sick",pron:"[식]"},{ko:"건강하다",en:"Healthy",pron:"[헬시]"},{ko:"조용하다",en:"Quiet",pron:"[콰이엇]"},{ko:"시끄럽다",en:"Loud",pron:"[라우드]"},{ko:"깨끗하다",en:"Clean",pron:"[클린]"},{ko:"더럽다",en:"Dirty",pron:"[더티]"},{ko:"무겁다",en:"Heavy",pron:"[헤비]"},{ko:"가볍다",en:"Light",pron:"[라이트]"},{ko:"어렵다",en:"Hard",pron:"[하드]"},
+  {ko:"쉽다",en:"Easy",pron:"[이지]"},{ko:"재미있다",en:"Fun",pron:"[펀]"},{ko:"지루하다",en:"Boring",pron:"[보링]"},{ko:"중요하다",en:"Important",pron:"[임포턴트]"},{ko:"안전하다",en:"Safe",pron:"[세이프]"},{ko:"위험하다",en:"Dangerous",pron:"[데인저러스]"},{ko:"맞다",en:"Right",pron:"[라이트]"},{ko:"틀리다",en:"Wrong",pron:"[롱]"},
+  // LEVEL 2
+  {ko:"학교",en:"School",pron:"[스쿨]"},{ko:"교실",en:"Classroom",pron:"[클래스룸]"},{ko:"책",en:"Book",pron:"[북]"},{ko:"공책",en:"Notebook",pron:"[노트북]"},{ko:"연필",en:"Pencil",pron:"[펜슬]"},{ko:"펜",en:"Pen",pron:"[펜]"},{ko:"지우개",en:"Eraser",pron:"[이레이저]"},{ko:"자",en:"Ruler",pron:"[룰러]"},{ko:"가위",en:"Scissors",pron:"[시저스]"},{ko:"풀",en:"Glue",pron:"[글루]"},
+  {ko:"색연필",en:"Colored pencil",pron:"[컬러드 펜슬]"},{ko:"크레용",en:"Crayon",pron:"[크레이언]"},{ko:"칠판",en:"Blackboard",pron:"[블랙보드]"},{ko:"분필",en:"Chalk",pron:"[첵]"},{ko:"책상",en:"Desk",pron:"[데스크]"},{ko:"의자",en:"Chair",pron:"[체어]"},{ko:"가방",en:"Bag",pron:"[백]"},{ko:"선생님",en:"Teacher",pron:"[티처]"},{ko:"학생",en:"Student",pron:"[스튜던트]"},{ko:"교장",en:"Principal",pron:"[프린시플]"},
+  {ko:"수업",en:"Class",pron:"[클래스]"},{ko:"숙제",en:"Homework",pron:"[홈워크]"},{ko:"시험",en:"Test",pron:"[테스트]"},{ko:"점수",en:"Score",pron:"[스코어]"},{ko:"성적",en:"Grade",pron:"[그레이드]"},{ko:"졸업",en:"Graduation",pron:"[그래주에이션]"},{ko:"도서관",en:"Library",pron:"[라이브러리]"},{ko:"체육관",en:"Gym",pron:"[짐]"},{ko:"운동장",en:"Playground",pron:"[플레이그라운드]"},{ko:"식당",en:"Cafeteria",pron:"[캐퍼티리아]"},
+  {ko:"빨강",en:"Red",pron:"[레드]"},{ko:"파랑",en:"Blue",pron:"[블루]"},{ko:"노랑",en:"Yellow",pron:"[옐로]"},{ko:"초록",en:"Green",pron:"[그린]"},{ko:"흰색",en:"White",pron:"[화이트]"},{ko:"검정",en:"Black",pron:"[블랙]"},{ko:"주황",en:"Orange",pron:"[오렌지]"},{ko:"보라",en:"Purple",pron:"[퍼플]"},{ko:"분홍",en:"Pink",pron:"[핑크]"},{ko:"갈색",en:"Brown",pron:"[브라운]"},
+  {ko:"회색",en:"Gray",pron:"[그레이]"},{ko:"하늘색",en:"Sky blue",pron:"[스카이 블루]"},{ko:"금색",en:"Gold",pron:"[골드]"},{ko:"은색",en:"Silver",pron:"[실버]"},{ko:"수학",en:"Math",pron:"[매스]"},{ko:"과학",en:"Science",pron:"[사이언스]"},{ko:"영어",en:"English",pron:"[잉글리시]"},{ko:"미술",en:"Art",pron:"[아트]"},{ko:"음악",en:"Music",pron:"[뮤직]"},{ko:"체육",en:"PE",pron:"[피이]"},
+  {ko:"역사",en:"History",pron:"[히스토리]"},{ko:"지리",en:"Geography",pron:"[지오그라피]"},{ko:"사회",en:"Social studies",pron:"[소셜 스터디스]"},{ko:"국어",en:"Korean",pron:"[코리안]"},{ko:"읽기",en:"Reading",pron:"[리딩]"},{ko:"쓰기",en:"Writing",pron:"[라이팅]"},{ko:"말하기",en:"Speaking",pron:"[스피킹]"},{ko:"듣기",en:"Listening",pron:"[리스닝]"},{ko:"더하기",en:"Addition",pron:"[어디션]"},{ko:"빼기",en:"Subtraction",pron:"[섭트랙션]"},
+  {ko:"곱하기",en:"Multiplication",pron:"[멀티플리케이션]"},{ko:"나누기",en:"Division",pron:"[디비전]"},{ko:"숫자",en:"Number",pron:"[넘버]"},{ko:"글자",en:"Letter",pron:"[레터]"},{ko:"단어",en:"Word",pron:"[워드]"},{ko:"문장",en:"Sentence",pron:"[센텐스]"},{ko:"질문",en:"Question",pron:"[퀘스천]"},{ko:"대답",en:"Answer",pron:"[앤서]"},{ko:"설명",en:"Explain",pron:"[익스플레인]"},{ko:"이해",en:"Understand",pron:"[언더스탠드]"},
+  {ko:"기억",en:"Remember",pron:"[리멤버]"},{ko:"배우다",en:"Learn",pron:"[런]"},{ko:"가르치다",en:"Teach",pron:"[티치]"},{ko:"공부하다",en:"Study",pron:"[스터디]"},{ko:"연습하다",en:"Practice",pron:"[프랙티스]"},{ko:"시작하다",en:"Start",pron:"[스타트]"},{ko:"끝내다",en:"Finish",pron:"[피니시]"},{ko:"도와주다",en:"Help",pron:"[헬프]"},{ko:"참가하다",en:"Join",pron:"[조인]"},{ko:"이기다",en:"Win",pron:"[윈]"},
+  {ko:"지다",en:"Lose",pron:"[루즈]"},{ko:"같다",en:"Same",pron:"[세임]"},{ko:"다르다",en:"Different",pron:"[디퍼런트]"},{ko:"쉬다",en:"Rest",pron:"[레스트]"},{ko:"규칙",en:"Rule",pron:"[룰]"},{ko:"순서",en:"Order",pron:"[오더]"},{ko:"팀",en:"Team",pron:"[팀]"},{ko:"그룹",en:"Group",pron:"[그룹]"},{ko:"반",en:"Class",pron:"[클래스]"},{ko:"방학",en:"Vacation",pron:"[베이케이션]"},
+  {ko:"개학",en:"School opening",pron:"[스쿨 오프닝]"},{ko:"입학",en:"Entrance",pron:"[엔트런스]"},{ko:"졸업식",en:"Ceremony",pron:"[세레모니]"},{ko:"발표",en:"Presentation",pron:"[프레젠테이션]"},{ko:"토론",en:"Discussion",pron:"[디스커션]"},{ko:"도구",en:"Tool",pron:"[툴]"},{ko:"실험",en:"Experiment",pron:"[익스페리먼트]"},
+  // LEVEL 3
+  {ko:"사과",en:"Apple",pron:"[애플]"},{ko:"바나나",en:"Banana",pron:"[버내너]"},{ko:"오렌지",en:"Orange",pron:"[오렌지]"},{ko:"딸기",en:"Strawberry",pron:"[스트로베리]"},{ko:"포도",en:"Grape",pron:"[그레이프]"},{ko:"수박",en:"Watermelon",pron:"[워터멜론]"},{ko:"복숭아",en:"Peach",pron:"[피치]"},{ko:"배",en:"Pear",pron:"[페어]"},{ko:"레몬",en:"Lemon",pron:"[레몬]"},{ko:"체리",en:"Cherry",pron:"[체리]"},
+  {ko:"쌀",en:"Rice",pron:"[라이스]"},{ko:"빵",en:"Bread",pron:"[브레드]"},{ko:"국수",en:"Noodle",pron:"[누들]"},{ko:"피자",en:"Pizza",pron:"[피자]"},{ko:"햄버거",en:"Hamburger",pron:"[햄버거]"},{ko:"샌드위치",en:"Sandwich",pron:"[샌드위치]"},{ko:"케이크",en:"Cake",pron:"[케이크]"},{ko:"쿠키",en:"Cookie",pron:"[쿠키]"},{ko:"사탕",en:"Candy",pron:"[캔디]"},{ko:"초콜릿",en:"Chocolate",pron:"[초콜릿]"},
+  {ko:"아이스크림",en:"Ice cream",pron:"[아이스크림]"},{ko:"물",en:"Water",pron:"[워터]"},{ko:"우유",en:"Milk",pron:"[밀크]"},{ko:"주스",en:"Juice",pron:"[주스]"},{ko:"차",en:"Tea",pron:"[티]"},{ko:"커피",en:"Coffee",pron:"[커피]"},{ko:"달걀",en:"Egg",pron:"[에그]"},{ko:"닭고기",en:"Chicken",pron:"[치킨]"},{ko:"소고기",en:"Beef",pron:"[비프]"},{ko:"돼지고기",en:"Pork",pron:"[포크]"},
+  {ko:"생선",en:"Fish",pron:"[피시]"},{ko:"새우",en:"Shrimp",pron:"[슈림프]"},{ko:"당근",en:"Carrot",pron:"[캐럿]"},{ko:"감자",en:"Potato",pron:"[포테이토]"},{ko:"토마토",en:"Tomato",pron:"[토마토]"},{ko:"양파",en:"Onion",pron:"[어니언]"},{ko:"오이",en:"Cucumber",pron:"[큐컴버]"},{ko:"배추",en:"Cabbage",pron:"[캐비지]"},{ko:"버섯",en:"Mushroom",pron:"[머시룸]"},{ko:"콩",en:"Bean",pron:"[빈]"},
+  {ko:"옥수수",en:"Corn",pron:"[콘]"},{ko:"소금",en:"Salt",pron:"[솔트]"},{ko:"설탕",en:"Sugar",pron:"[슈가]"},{ko:"기름",en:"Oil",pron:"[오일]"},{ko:"소스",en:"Sauce",pron:"[소스]"},{ko:"버터",en:"Butter",pron:"[버터]"},{ko:"치즈",en:"Cheese",pron:"[치즈]"},{ko:"아침식사",en:"Breakfast",pron:"[브렉퍼스트]"},{ko:"점심식사",en:"Lunch",pron:"[런치]"},{ko:"저녁식사",en:"Dinner",pron:"[디너]"},
+  {ko:"간식",en:"Snack",pron:"[스낵]"},{ko:"요리하다",en:"Cook",pron:"[쿡]"},{ko:"굽다",en:"Bake",pron:"[베이크]"},{ko:"끓이다",en:"Boil",pron:"[보일]"},{ko:"자르다",en:"Cut",pron:"[컷]"},{ko:"섞다",en:"Mix",pron:"[믹스]"},{ko:"맛있다",en:"Delicious",pron:"[딜리셔스]"},{ko:"달다",en:"Sweet",pron:"[스위트]"},{ko:"짜다",en:"Salty",pron:"[솔티]"},{ko:"쓰다",en:"Bitter",pron:"[비터]"},
+  {ko:"시다",en:"Sour",pron:"[사워]"},{ko:"맵다",en:"Spicy",pron:"[스파이시]"},{ko:"접시",en:"Plate",pron:"[플레이트]"},{ko:"그릇",en:"Bowl",pron:"[보울]"},{ko:"컵",en:"Cup",pron:"[컵]"},{ko:"숟가락",en:"Spoon",pron:"[스푼]"},{ko:"포크",en:"Fork",pron:"[포크]"},{ko:"나이프",en:"Knife",pron:"[나이프]"},{ko:"젓가락",en:"Chopsticks",pron:"[찹스틱스]"},{ko:"냄비",en:"Pot",pron:"[팟]"},
+  {ko:"프라이팬",en:"Pan",pron:"[팬]"},{ko:"냉장고",en:"Refrigerator",pron:"[리프리지레이터]"},{ko:"전자레인지",en:"Microwave",pron:"[마이크로웨이브]"},{ko:"오븐",en:"Oven",pron:"[오븐]"},{ko:"식탁",en:"Table",pron:"[테이블]"},{ko:"메뉴",en:"Menu",pron:"[메뉴]"},{ko:"주문하다",en:"Order",pron:"[오더]"},{ko:"계산하다",en:"Pay",pron:"[페이]"},{ko:"레스토랑",en:"Restaurant",pron:"[레스토랑]"},{ko:"카페",en:"Cafe",pron:"[카페]"},
+  {ko:"빵집",en:"Bakery",pron:"[베이커리]"},{ko:"마켓",en:"Market",pron:"[마켓]"},{ko:"농장",en:"Farm",pron:"[팜]"},{ko:"야채",en:"Vegetable",pron:"[베지터블]"},{ko:"과일",en:"Fruit",pron:"[프루트]"},{ko:"영양",en:"Nutrition",pron:"[뉴트리션]"},{ko:"건강식",en:"Healthy food",pron:"[헬시 푸드]"},{ko:"패스트푸드",en:"Fast food",pron:"[패스트 푸드]"},{ko:"채소",en:"Vegetable",pron:"[베지터블]"},{ko:"고기",en:"Meat",pron:"[밋]"},
+  {ko:"해산물",en:"Seafood",pron:"[씨푸드]"},{ko:"유기농",en:"Organic",pron:"[오가닉]"},{ko:"신선하다",en:"Fresh",pron:"[프레시]"},{ko:"냉동",en:"Frozen",pron:"[프로즌]"},{ko:"포장",en:"Package",pron:"[패키지]"},{ko:"레시피",en:"Recipe",pron:"[레시피]"},
+  // LEVEL 4
+  {ko:"개",en:"Dog",pron:"[독]"},{ko:"고양이",en:"Cat",pron:"[캣]"},{ko:"사자",en:"Lion",pron:"[라이언]"},{ko:"호랑이",en:"Tiger",pron:"[타이거]"},{ko:"곰",en:"Bear",pron:"[베어]"},{ko:"코끼리",en:"Elephant",pron:"[엘리펀트]"},{ko:"기린",en:"Giraffe",pron:"[지래프]"},{ko:"원숭이",en:"Monkey",pron:"[멍키]"},{ko:"토끼",en:"Rabbit",pron:"[래빗]"},{ko:"쥐",en:"Mouse",pron:"[마우스]"},
+  {ko:"말",en:"Horse",pron:"[호스]"},{ko:"소",en:"Cow",pron:"[카우]"},{ko:"돼지",en:"Pig",pron:"[피그]"},{ko:"양",en:"Sheep",pron:"[쉽]"},{ko:"닭",en:"Chicken",pron:"[치킨]"},{ko:"오리",en:"Duck",pron:"[덕]"},{ko:"새",en:"Bird",pron:"[버드]"},{ko:"독수리",en:"Eagle",pron:"[이글]"},{ko:"펭귄",en:"Penguin",pron:"[펭귄]"},{ko:"플라밍고",en:"Flamingo",pron:"[플라밍고]"},
+  {ko:"뱀",en:"Snake",pron:"[스네이크]"},{ko:"개구리",en:"Frog",pron:"[프로그]"},{ko:"거북이",en:"Turtle",pron:"[터틀]"},{ko:"악어",en:"Crocodile",pron:"[크로커다일]"},{ko:"도마뱀",en:"Lizard",pron:"[리저드]"},{ko:"상어",en:"Shark",pron:"[샤크]"},{ko:"고래",en:"Whale",pron:"[웨일]"},{ko:"돌고래",en:"Dolphin",pron:"[돌핀]"},{ko:"문어",en:"Octopus",pron:"[옥토퍼스]"},{ko:"게",en:"Crab",pron:"[크랩]"},
+  {ko:"나비",en:"Butterfly",pron:"[버터플라이]"},{ko:"벌",en:"Bee",pron:"[비]"},{ko:"개미",en:"Ant",pron:"[앤트]"},{ko:"모기",en:"Mosquito",pron:"[모스키토]"},{ko:"거미",en:"Spider",pron:"[스파이더]"},{ko:"나무",en:"Tree",pron:"[트리]"},{ko:"꽃",en:"Flower",pron:"[플라워]"},{ko:"풀",en:"Grass",pron:"[그래스]"},{ko:"잎",en:"Leaf",pron:"[리프]"},{ko:"씨앗",en:"Seed",pron:"[씨드]"},
+  {ko:"뿌리",en:"Root",pron:"[루트]"},{ko:"가지",en:"Branch",pron:"[브랜치]"},{ko:"산",en:"Mountain",pron:"[마운틴]"},{ko:"강",en:"River",pron:"[리버]"},{ko:"바다",en:"Sea",pron:"[씨]"},{ko:"호수",en:"Lake",pron:"[레이크]"},{ko:"사막",en:"Desert",pron:"[데저트]"},{ko:"숲",en:"Forest",pron:"[포레스트]"},{ko:"하늘",en:"Sky",pron:"[스카이]"},{ko:"구름",en:"Cloud",pron:"[클라우드]"},
+  {ko:"비",en:"Rain",pron:"[레인]"},{ko:"눈",en:"Snow",pron:"[스노]"},{ko:"바람",en:"Wind",pron:"[윈드]"},{ko:"번개",en:"Lightning",pron:"[라이트닝]"},{ko:"천둥",en:"Thunder",pron:"[선더]"},{ko:"무지개",en:"Rainbow",pron:"[레인보]"},{ko:"태양",en:"Sun",pron:"[선]"},{ko:"달",en:"Moon",pron:"[문]"},{ko:"별",en:"Star",pron:"[스타]"},{ko:"지구",en:"Earth",pron:"[어스]"},
+  {ko:"계절",en:"Season",pron:"[시즌]"},{ko:"봄",en:"Spring",pron:"[스프링]"},{ko:"여름",en:"Summer",pron:"[서머]"},{ko:"가을",en:"Autumn",pron:"[오텀]"},{ko:"겨울",en:"Winter",pron:"[윈터]"},{ko:"날씨",en:"Weather",pron:"[웨더]"},{ko:"기온",en:"Temperature",pron:"[템퍼러처]"},{ko:"습도",en:"Humidity",pron:"[휴미디티]"},{ko:"태풍",en:"Typhoon",pron:"[타이푼]"},{ko:"홍수",en:"Flood",pron:"[플러드]"},
+  {ko:"지진",en:"Earthquake",pron:"[어스퀘이크]"},{ko:"화산",en:"Volcano",pron:"[볼케이노]"},{ko:"섬",en:"Island",pron:"[아일랜드]"},{ko:"해변",en:"Beach",pron:"[비치]"},{ko:"동굴",en:"Cave",pron:"[케이브]"},{ko:"평원",en:"Plain",pron:"[플레인]"},{ko:"공기",en:"Air",pron:"[에어]"},{ko:"물",en:"Water",pron:"[워터]"},{ko:"흙",en:"Soil",pron:"[소일]"},{ko:"돌",en:"Stone",pron:"[스톤]"},
+  {ko:"모래",en:"Sand",pron:"[샌드]"},{ko:"얼음",en:"Ice",pron:"[아이스]"},{ko:"불",en:"Fire",pron:"[파이어]"},{ko:"연기",en:"Smoke",pron:"[스모크]"},{ko:"자연",en:"Nature",pron:"[네이처]"},{ko:"환경",en:"Environment",pron:"[인바이런먼트]"},{ko:"동물원",en:"Zoo",pron:"[주]"},{ko:"야생",en:"Wild",pron:"[와일드]"},{ko:"애완동물",en:"Pet",pron:"[펫]"},{ko:"멸종",en:"Extinct",pron:"[익스팅트]"},
+  {ko:"보호",en:"Protect",pron:"[프로텍트]"},{ko:"재활용",en:"Recycle",pron:"[리사이클]"},{ko:"오염",en:"Pollution",pron:"[폴루션]"},{ko:"에너지",en:"Energy",pron:"[에너지]"},{ko:"태양열",en:"Solar",pron:"[솔라]"},{ko:"바람에너지",en:"Wind energy",pron:"[윈드 에너지]"},
+  // LEVEL 5
+  {ko:"집",en:"House",pron:"[하우스]"},{ko:"아파트",en:"Apartment",pron:"[어파트먼트]"},{ko:"방",en:"Room",pron:"[룸]"},{ko:"거실",en:"Living room",pron:"[리빙 룸]"},{ko:"부엌",en:"Kitchen",pron:"[키친]"},{ko:"침실",en:"Bedroom",pron:"[베드룸]"},{ko:"욕실",en:"Bathroom",pron:"[배스룸]"},{ko:"화장실",en:"Toilet",pron:"[토일릿]"},{ko:"정원",en:"Garden",pron:"[가든]"},{ko:"지하",en:"Basement",pron:"[베이스먼트]"},
+  {ko:"문",en:"Door",pron:"[도어]"},{ko:"창문",en:"Window",pron:"[윈도]"},{ko:"벽",en:"Wall",pron:"[월]"},{ko:"바닥",en:"Floor",pron:"[플로어]"},{ko:"천장",en:"Ceiling",pron:"[실링]"},{ko:"계단",en:"Stairs",pron:"[스테어스]"},{ko:"엘리베이터",en:"Elevator",pron:"[엘리베이터]"},{ko:"침대",en:"Bed",pron:"[베드]"},{ko:"소파",en:"Sofa",pron:"[소파]"},{ko:"선반",en:"Shelf",pron:"[쉘프]"},
+  {ko:"옷장",en:"Wardrobe",pron:"[워드로브]"},{ko:"거울",en:"Mirror",pron:"[미러]"},{ko:"시계",en:"Clock",pron:"[클록]"},{ko:"램프",en:"Lamp",pron:"[램프]"},{ko:"TV",en:"TV",pron:"[티비]"},{ko:"라디오",en:"Radio",pron:"[레이디오]"},{ko:"전화기",en:"Phone",pron:"[폰]"},{ko:"열쇠",en:"Key",pron:"[키]"},{ko:"자물쇠",en:"Lock",pron:"[록]"},{ko:"우체통",en:"Mailbox",pron:"[메일박스]"},
+  {ko:"공원",en:"Park",pron:"[파크]"},{ko:"병원",en:"Hospital",pron:"[하스피털]"},{ko:"약국",en:"Pharmacy",pron:"[파머시]"},{ko:"은행",en:"Bank",pron:"[뱅크]"},{ko:"경찰서",en:"Police station",pron:"[폴리스 스테이션]"},{ko:"소방서",en:"Fire station",pron:"[파이어 스테이션]"},{ko:"마트",en:"Supermarket",pron:"[슈퍼마켓]"},{ko:"백화점",en:"Department store",pron:"[디파트먼트 스토어]"},{ko:"시장",en:"Market",pron:"[마켓]"},{ko:"박물관",en:"Museum",pron:"[뮤지엄]"},
+  {ko:"미술관",en:"Art gallery",pron:"[아트 갤러리]"},{ko:"극장",en:"Theater",pron:"[씨어터]"},{ko:"영화관",en:"Cinema",pron:"[시네마]"},{ko:"수영장",en:"Swimming pool",pron:"[스위밍 풀]"},{ko:"공항",en:"Airport",pron:"[에어포트]"},{ko:"기차역",en:"Train station",pron:"[트레인 스테이션]"},{ko:"버스정류장",en:"Bus stop",pron:"[버스 스탑]"},{ko:"항구",en:"Port",pron:"[포트]"},{ko:"교회",en:"Church",pron:"[처치]"},{ko:"성당",en:"Cathedral",pron:"[캐씨드럴]"},
+  {ko:"사원",en:"Temple",pron:"[템플]"},{ko:"거리",en:"Street",pron:"[스트리트]"},{ko:"도로",en:"Road",pron:"[로드]"},{ko:"다리",en:"Bridge",pron:"[브리지]"},{ko:"신호등",en:"Traffic light",pron:"[트래픽 라이트]"},{ko:"횡단보도",en:"Crosswalk",pron:"[크로스워크]"},{ko:"지도",en:"Map",pron:"[맵]"},{ko:"주소",en:"Address",pron:"[어드레스]"},{ko:"마을",en:"Village",pron:"[빌리지]"},{ko:"도시",en:"City",pron:"[시티]"},
+  {ko:"나라",en:"Country",pron:"[컨트리]"},{ko:"세탁하다",en:"Wash",pron:"[워시]"},{ko:"수리하다",en:"Fix",pron:"[픽스]"},{ko:"만들다",en:"Make",pron:"[메이크]"},{ko:"열다",en:"Open",pron:"[오픈]"},{ko:"닫다",en:"Close",pron:"[클로즈]"},{ko:"켜다",en:"Turn on",pron:"[턴 온]"},{ko:"끄다",en:"Turn off",pron:"[턴 오프]"},{ko:"사다",en:"Buy",pron:"[바이]"},{ko:"팔다",en:"Sell",pron:"[셀]"},
+  {ko:"빌리다",en:"Borrow",pron:"[보로우]"},{ko:"빌려주다",en:"Lend",pron:"[렌드]"},{ko:"버리다",en:"Throw away",pron:"[쓰로 어웨이]"},{ko:"찾다",en:"Find",pron:"[파인드]"},{ko:"잃다",en:"Lose",pron:"[루즈]"},{ko:"가져오다",en:"Bring",pron:"[브링]"},{ko:"두다",en:"Put",pron:"[풋]"},{ko:"옮기다",en:"Move",pron:"[무브]"},{ko:"넣다",en:"Put in",pron:"[풋 인]"},{ko:"꺼내다",en:"Take out",pron:"[테이크 아웃]"},
+  {ko:"올라가다",en:"Go up",pron:"[고 업]"},{ko:"내려오다",en:"Come down",pron:"[컴 다운]"},{ko:"들어가다",en:"Enter",pron:"[엔터]"},{ko:"나오다",en:"Exit",pron:"[엑시트]"},{ko:"돌아가다",en:"Return",pron:"[리턴]"},{ko:"기다리다",en:"Wait",pron:"[웨이트]"},{ko:"지나다",en:"Pass",pron:"[패스]"},{ko:"건너다",en:"Cross",pron:"[크로스]"},{ko:"앞",en:"Front",pron:"[프론트]"},{ko:"뒤",en:"Back",pron:"[백]"},
+  {ko:"왼쪽",en:"Left",pron:"[레프트]"},{ko:"오른쪽",en:"Right",pron:"[라이트]"},{ko:"가운데",en:"Middle",pron:"[미들]"},
+  // LEVEL 6
+  {ko:"머리",en:"Head",pron:"[헤드]"},{ko:"얼굴",en:"Face",pron:"[페이스]"},{ko:"눈",en:"Eye",pron:"[아이]"},{ko:"코",en:"Nose",pron:"[노즈]"},{ko:"입",en:"Mouth",pron:"[마우스]"},{ko:"귀",en:"Ear",pron:"[이어]"},{ko:"이마",en:"Forehead",pron:"[포헤드]"},{ko:"볼",en:"Cheek",pron:"[칙]"},{ko:"턱",en:"Chin",pron:"[친]"},{ko:"목",en:"Neck",pron:"[넥]"},
+  {ko:"어깨",en:"Shoulder",pron:"[숄더]"},{ko:"팔",en:"Arm",pron:"[암]"},{ko:"손",en:"Hand",pron:"[핸드]"},{ko:"손가락",en:"Finger",pron:"[핑거]"},{ko:"손톱",en:"Nail",pron:"[네일]"},{ko:"가슴",en:"Chest",pron:"[체스트]"},{ko:"배",en:"Stomach",pron:"[스토막]"},{ko:"등",en:"Back",pron:"[백]"},{ko:"허리",en:"Waist",pron:"[웨이스트]"},{ko:"다리",en:"Leg",pron:"[레그]"},
+  {ko:"무릎",en:"Knee",pron:"[니]"},{ko:"발",en:"Foot",pron:"[풋]"},{ko:"발가락",en:"Toe",pron:"[토]"},{ko:"심장",en:"Heart",pron:"[하트]"},{ko:"폐",en:"Lung",pron:"[렁]"},{ko:"뇌",en:"Brain",pron:"[브레인]"},{ko:"뼈",en:"Bone",pron:"[본]"},{ko:"근육",en:"Muscle",pron:"[머슬]"},{ko:"피부",en:"Skin",pron:"[스킨]"},{ko:"머리카락",en:"Hair",pron:"[헤어]"},
+  {ko:"의사",en:"Doctor",pron:"[닥터]"},{ko:"간호사",en:"Nurse",pron:"[너스]"},{ko:"약",en:"Medicine",pron:"[메디신]"},{ko:"주사",en:"Shot",pron:"[샷]"},{ko:"붕대",en:"Bandage",pron:"[밴디지]"},{ko:"체온계",en:"Thermometer",pron:"[써모미터]"},{ko:"감기",en:"Cold",pron:"[콜드]"},{ko:"발열",en:"Fever",pron:"[피버]"},{ko:"기침",en:"Cough",pron:"[코프]"},{ko:"두통",en:"Headache",pron:"[헤드에이크]"},
+  {ko:"치통",en:"Toothache",pron:"[투스에이크]"},{ko:"복통",en:"Stomachache",pron:"[스토마에이크]"},{ko:"알레르기",en:"Allergy",pron:"[알러지]"},{ko:"예방접종",en:"Vaccine",pron:"[백신]"},{ko:"운동하다",en:"Exercise",pron:"[엑서사이즈]"},{ko:"씻다",en:"Wash",pron:"[워시]"},{ko:"양치질",en:"Brush teeth",pron:"[브러시 티스]"},{ko:"기쁨",en:"Joy",pron:"[조이]"},{ko:"슬픔",en:"Sadness",pron:"[새드니스]"},{ko:"분노",en:"Anger",pron:"[앵거]"},
+  {ko:"두려움",en:"Fear",pron:"[피어]"},{ko:"놀람",en:"Surprise",pron:"[서프라이즈]"},{ko:"혐오",en:"Disgust",pron:"[디스거스트]"},{ko:"부끄럽다",en:"Shy",pron:"[샤이]"},{ko:"자랑스럽다",en:"Proud",pron:"[프라우드]"},{ko:"감사하다",en:"Grateful",pron:"[그레이트풀]"},{ko:"질투하다",en:"Jealous",pron:"[젤러스]"},{ko:"외롭다",en:"Lonely",pron:"[론리]"},{ko:"신나다",en:"Excited",pron:"[익사이티드]"},{ko:"걱정하다",en:"Worry",pron:"[워리]"},
+  {ko:"긴장하다",en:"Nervous",pron:"[너버스]"},{ko:"편안하다",en:"Comfortable",pron:"[컴퍼터블]"},{ko:"자신감",en:"Confidence",pron:"[컨피던스]"},{ko:"용기",en:"Courage",pron:"[커리지]"},{ko:"인내",en:"Patience",pron:"[페이션스]"},{ko:"친절",en:"Kindness",pron:"[카인드니스]"},{ko:"정직",en:"Honesty",pron:"[오네스티]"},{ko:"존중",en:"Respect",pron:"[리스펙트]"},{ko:"공감",en:"Empathy",pron:"[엠퍼씨]"},{ko:"협동",en:"Cooperation",pron:"[코오퍼레이션]"},
+  {ko:"책임",en:"Responsibility",pron:"[리스판서빌리티]"},{ko:"성실",en:"Diligence",pron:"[딜리전스]"},{ko:"창의성",en:"Creativity",pron:"[크리에이티비티]"},{ko:"상상력",en:"Imagination",pron:"[이매지네이션]"},{ko:"집중",en:"Focus",pron:"[포커스]"},{ko:"노력",en:"Effort",pron:"[에퍼트]"},{ko:"목표",en:"Goal",pron:"[골]"},{ko:"꿈",en:"Dream",pron:"[드림]"},{ko:"희망",en:"Hope",pron:"[호프]"},{ko:"믿음",en:"Trust",pron:"[트러스트]"},
+  {ko:"우정",en:"Friendship",pron:"[프렌드십]"},{ko:"사랑",en:"Love",pron:"[러브]"},{ko:"행복",en:"Happiness",pron:"[해피니스]"},{ko:"평화",en:"Peace",pron:"[피스]"},{ko:"성공",en:"Success",pron:"[석세스]"},{ko:"실패",en:"Failure",pron:"[페일리어]"},{ko:"도전",en:"Challenge",pron:"[챌린지]"},{ko:"경험",en:"Experience",pron:"[익스피리언스]"},{ko:"성장",en:"Growth",pron:"[그로쓰]"},{ko:"변화",en:"Change",pron:"[체인지]"},
+  {ko:"결정",en:"Decision",pron:"[디시전]"},{ko:"선택",en:"Choice",pron:"[초이스]"},{ko:"계획",en:"Plan",pron:"[플랜]"},{ko:"준비",en:"Preparation",pron:"[프레퍼레이션]"},
+  // LEVEL 7
+  {ko:"옷",en:"Clothes",pron:"[클로즈]"},{ko:"티셔츠",en:"T-shirt",pron:"[티셔츠]"},{ko:"바지",en:"Pants",pron:"[팬츠]"},{ko:"치마",en:"Skirt",pron:"[스커트]"},{ko:"셔츠",en:"Shirt",pron:"[셔츠]"},{ko:"원피스",en:"Dress",pron:"[드레스]"},{ko:"재킷",en:"Jacket",pron:"[재킷]"},{ko:"코트",en:"Coat",pron:"[코트]"},{ko:"스웨터",en:"Sweater",pron:"[스웨터]"},{ko:"모자",en:"Hat",pron:"[햇]"},
+  {ko:"양말",en:"Socks",pron:"[삭스]"},{ko:"신발",en:"Shoes",pron:"[슈즈]"},{ko:"운동화",en:"Sneakers",pron:"[스니커즈]"},{ko:"부츠",en:"Boots",pron:"[부츠]"},{ko:"슬리퍼",en:"Slippers",pron:"[슬리퍼스]"},{ko:"장갑",en:"Gloves",pron:"[글러브스]"},{ko:"목도리",en:"Scarf",pron:"[스카프]"},{ko:"벨트",en:"Belt",pron:"[벨트]"},{ko:"넥타이",en:"Tie",pron:"[타이]"},{ko:"가방",en:"Bag",pron:"[백]"},
+  {ko:"지갑",en:"Wallet",pron:"[월릿]"},{ko:"안경",en:"Glasses",pron:"[글래시스]"},{ko:"시계",en:"Watch",pron:"[워치]"},{ko:"반지",en:"Ring",pron:"[링]"},{ko:"귀걸이",en:"Earring",pron:"[이어링]"},{ko:"목걸이",en:"Necklace",pron:"[네클리스]"},{ko:"팔찌",en:"Bracelet",pron:"[브레이슬릿]"},{ko:"가격",en:"Price",pron:"[프라이스]"},{ko:"할인",en:"Discount",pron:"[디스카운트]"},{ko:"쇼핑",en:"Shopping",pron:"[쇼핑]"},
+  {ko:"취미",en:"Hobby",pron:"[하비]"},{ko:"그림",en:"Drawing",pron:"[드로잉]"},{ko:"색칠",en:"Coloring",pron:"[컬러링]"},{ko:"노래",en:"Singing",pron:"[싱잉]"},{ko:"춤",en:"Dancing",pron:"[댄싱]"},{ko:"악기",en:"Instrument",pron:"[인스트루먼트]"},{ko:"피아노",en:"Piano",pron:"[피아노]"},{ko:"기타",en:"Guitar",pron:"[기타]"},{ko:"바이올린",en:"Violin",pron:"[바이올린]"},{ko:"드럼",en:"Drum",pron:"[드럼]"},
+  {ko:"플루트",en:"Flute",pron:"[플루트]"},{ko:"독서",en:"Reading",pron:"[리딩]"},{ko:"사진찍기",en:"Photography",pron:"[포토그래피]"},{ko:"요리",en:"Cooking",pron:"[쿠킹]"},{ko:"운동",en:"Sports",pron:"[스포츠]"},{ko:"축구",en:"Soccer",pron:"[사커]"},{ko:"야구",en:"Baseball",pron:"[베이스볼]"},{ko:"농구",en:"Basketball",pron:"[배스킷볼]"},{ko:"수영",en:"Swimming",pron:"[스위밍]"},{ko:"달리기",en:"Running",pron:"[러닝]"},
+  {ko:"등산",en:"Hiking",pron:"[하이킹]"},{ko:"자전거",en:"Cycling",pron:"[사이클링]"},{ko:"스케이팅",en:"Skating",pron:"[스케이팅]"},{ko:"스키",en:"Skiing",pron:"[스키잉]"},{ko:"테니스",en:"Tennis",pron:"[테니스]"},{ko:"배드민턴",en:"Badminton",pron:"[배드민턴]"},{ko:"골프",en:"Golf",pron:"[골프]"},{ko:"태권도",en:"Taekwondo",pron:"[태권도]"},{ko:"유도",en:"Judo",pron:"[주도]"},{ko:"체조",en:"Gymnastics",pron:"[짐내스틱스]"},
+  {ko:"영화보기",en:"Watching movies",pron:"[와칭 무비스]"},{ko:"게임하기",en:"Gaming",pron:"[게이밍]"},{ko:"여행",en:"Travel",pron:"[트래블]"},{ko:"캠핑",en:"Camping",pron:"[캠핑]"},{ko:"낚시",en:"Fishing",pron:"[피싱]"},{ko:"그림그리기",en:"Painting",pron:"[페인팅]"},{ko:"조각",en:"Sculpture",pron:"[스컬프처]"},{ko:"뜨개질",en:"Knitting",pron:"[니팅]"},{ko:"자수",en:"Embroidery",pron:"[엠브로이더리]"},{ko:"드라마",en:"Drama",pron:"[드라마]"},
+  {ko:"뉴스",en:"News",pron:"[뉴스]"},{ko:"유튜브",en:"YouTube",pron:"[유튜브]"},{ko:"클럽",en:"Club",pron:"[클럽]"},{ko:"콘서트",en:"Concert",pron:"[콘서트]"},{ko:"파티",en:"Party",pron:"[파티]"},{ko:"축제",en:"Festival",pron:"[페스티벌]"},{ko:"경기",en:"Game",pron:"[게임]"},{ko:"대회",en:"Contest",pron:"[콘테스트]"},{ko:"상",en:"Prize",pron:"[프라이즈]"},{ko:"챔피언",en:"Champion",pron:"[챔피언]"},
+  {ko:"응원하다",en:"Cheer",pron:"[치어]"},{ko:"즐기다",en:"Enjoy",pron:"[인조이]"},{ko:"참여하다",en:"Participate",pron:"[파티시페이트]"},{ko:"배우다",en:"Learn",pron:"[런]"},{ko:"연습하다",en:"Practice",pron:"[프랙티스]"},{ko:"발전하다",en:"Improve",pron:"[임프루브]"},{ko:"달성하다",en:"Achieve",pron:"[어치브]"},{ko:"수집하다",en:"Collect",pron:"[콜렉트]"},{ko:"만들다",en:"Create",pron:"[크리에이트]"},{ko:"디자인하다",en:"Design",pron:"[디자인]"},
+  {ko:"발명하다",en:"Invent",pron:"[인벤트]"},{ko:"탐험하다",en:"Explore",pron:"[익스플로어]"},{ko:"발견하다",en:"Discover",pron:"[디스커버]"},
+  // LEVEL 8
+  {ko:"자동차",en:"Car",pron:"[카]"},{ko:"버스",en:"Bus",pron:"[버스]"},{ko:"기차",en:"Train",pron:"[트레인]"},{ko:"지하철",en:"Subway",pron:"[서브웨이]"},{ko:"비행기",en:"Airplane",pron:"[에어플레인]"},{ko:"배",en:"Ship",pron:"[쉽]"},{ko:"자전거",en:"Bicycle",pron:"[바이시클]"},{ko:"오토바이",en:"Motorcycle",pron:"[모터사이클]"},{ko:"택시",en:"Taxi",pron:"[택시]"},{ko:"트럭",en:"Truck",pron:"[트럭]"},
+  {ko:"구급차",en:"Ambulance",pron:"[앰뷸런스]"},{ko:"소방차",en:"Fire truck",pron:"[파이어 트럭]"},{ko:"경찰차",en:"Police car",pron:"[폴리스 카]"},{ko:"헬리콥터",en:"Helicopter",pron:"[헬리콥터]"},{ko:"로켓",en:"Rocket",pron:"[로켓]"},{ko:"우주선",en:"Spaceship",pron:"[스페이스쉽]"},{ko:"운전하다",en:"Drive",pron:"[드라이브]"},{ko:"타다",en:"Ride",pron:"[라이드]"},{ko:"출발하다",en:"Depart",pron:"[디파트]"},{ko:"도착하다",en:"Arrive",pron:"[어라이브]"},
+  {ko:"여행하다",en:"Travel",pron:"[트래블]"},{ko:"관광하다",en:"Sightsee",pron:"[사이트씨]"},{ko:"호텔",en:"Hotel",pron:"[호텔]"},{ko:"짐",en:"Luggage",pron:"[러기지]"},{ko:"여권",en:"Passport",pron:"[패스포트]"},{ko:"티켓",en:"Ticket",pron:"[티켓]"},{ko:"예약하다",en:"Book",pron:"[북]"},{ko:"지도",en:"Map",pron:"[맵]"},{ko:"관광지",en:"Attraction",pron:"[어트랙션]"},{ko:"기념품",en:"Souvenir",pron:"[수비니어]"},
+  {ko:"의사",en:"Doctor",pron:"[닥터]"},{ko:"선생님",en:"Teacher",pron:"[티처]"},{ko:"경찰",en:"Police",pron:"[폴리스]"},{ko:"소방관",en:"Firefighter",pron:"[파이어파이터]"},{ko:"요리사",en:"Chef",pron:"[쉐프]"},{ko:"농부",en:"Farmer",pron:"[파머]"},{ko:"과학자",en:"Scientist",pron:"[사이언티스트]"},{ko:"예술가",en:"Artist",pron:"[아티스트]"},{ko:"음악가",en:"Musician",pron:"[뮤지션]"},{ko:"운동선수",en:"Athlete",pron:"[애슬릿]"},
+  {ko:"조종사",en:"Pilot",pron:"[파일럿]"},{ko:"군인",en:"Soldier",pron:"[솔저]"},{ko:"판사",en:"Judge",pron:"[저지]"},{ko:"변호사",en:"Lawyer",pron:"[로여]"},{ko:"회계사",en:"Accountant",pron:"[어카운턴트]"},{ko:"건축가",en:"Architect",pron:"[아키텍트]"},{ko:"엔지니어",en:"Engineer",pron:"[엔지니어]"},{ko:"프로그래머",en:"Programmer",pron:"[프로그래머]"},{ko:"디자이너",en:"Designer",pron:"[디자이너]"},{ko:"사진가",en:"Photographer",pron:"[포토그래퍼]"},
+  {ko:"작가",en:"Writer",pron:"[라이터]"},{ko:"기자",en:"Reporter",pron:"[리포터]"},{ko:"배우",en:"Actor",pron:"[액터]"},{ko:"감독",en:"Director",pron:"[디렉터]"},{ko:"가수",en:"Singer",pron:"[싱어]"},{ko:"댄서",en:"Dancer",pron:"[댄서]"},{ko:"마술사",en:"Magician",pron:"[머지션]"},{ko:"통역사",en:"Interpreter",pron:"[인터프리터]"},{ko:"번역가",en:"Translator",pron:"[트랜슬레이터]"},{ko:"심리사",en:"Therapist",pron:"[세러피스트]"},
+  {ko:"사회복지사",en:"Social worker",pron:"[소셜 워커]"},{ko:"수의사",en:"Vet",pron:"[벳]"},{ko:"치과의사",en:"Dentist",pron:"[덴티스트]"},{ko:"약사",en:"Pharmacist",pron:"[파머시스트]"},{ko:"점원",en:"Clerk",pron:"[클럭]"},{ko:"웨이터",en:"Waiter",pron:"[웨이터]"},{ko:"운전사",en:"Driver",pron:"[드라이버]"},{ko:"배달부",en:"Delivery person",pron:"[딜리버리 퍼슨]"},{ko:"청소부",en:"Cleaner",pron:"[클리너]"},{ko:"경비원",en:"Guard",pron:"[가드]"},
+  {ko:"안내원",en:"Guide",pron:"[가이드]"},{ko:"비서",en:"Secretary",pron:"[세크러테리]"},{ko:"관리자",en:"Manager",pron:"[매니저]"},{ko:"사장",en:"CEO",pron:"[씨이오]"},{ko:"직원",en:"Employee",pron:"[임플로이이]"},{ko:"회사",en:"Company",pron:"[컴퍼니]"},{ko:"사무실",en:"Office",pron:"[오피스]"},{ko:"회의",en:"Meeting",pron:"[미팅]"},{ko:"프로젝트",en:"Project",pron:"[프로젝트]"},{ko:"월급",en:"Salary",pron:"[새러리]"},
+  {ko:"은퇴",en:"Retirement",pron:"[리타이어먼트]"},{ko:"경력",en:"Career",pron:"[커리어]"},{ko:"면접",en:"Interview",pron:"[인터뷰]"},{ko:"지원하다",en:"Apply",pron:"[어플라이]"},{ko:"채용하다",en:"Hire",pron:"[하이어]"},{ko:"해고하다",en:"Fire",pron:"[파이어]"},{ko:"승진하다",en:"Promote",pron:"[프로모트]"},{ko:"훈련하다",en:"Train",pron:"[트레인]"},{ko:"협력하다",en:"Cooperate",pron:"[코오퍼레이트]"},
+  // LEVEL 9
+  {ko:"시간",en:"Time",pron:"[타임]"},{ko:"분",en:"Minute",pron:"[미닛]"},{ko:"초",en:"Second",pron:"[세컨드]"},{ko:"시",en:"Hour",pron:"[아워]"},{ko:"하루",en:"Day",pron:"[데이]"},{ko:"일주일",en:"Week",pron:"[위크]"},{ko:"한달",en:"Month",pron:"[먼쓰]"},{ko:"일년",en:"Year",pron:"[이어]"},{ko:"오늘",en:"Today",pron:"[투데이]"},{ko:"어제",en:"Yesterday",pron:"[예스터데이]"},
+  {ko:"내일",en:"Tomorrow",pron:"[투모로]"},{ko:"아침",en:"Morning",pron:"[모닝]"},{ko:"오후",en:"Afternoon",pron:"[애프터눈]"},{ko:"저녁",en:"Evening",pron:"[이브닝]"},{ko:"밤",en:"Night",pron:"[나이트]"},{ko:"자정",en:"Midnight",pron:"[미드나이트]"},{ko:"정오",en:"Noon",pron:"[눈]"},{ko:"월요일",en:"Monday",pron:"[먼데이]"},{ko:"화요일",en:"Tuesday",pron:"[튜즈데이]"},{ko:"수요일",en:"Wednesday",pron:"[웬즈데이]"},
+  {ko:"목요일",en:"Thursday",pron:"[써즈데이]"},{ko:"금요일",en:"Friday",pron:"[프라이데이]"},{ko:"토요일",en:"Saturday",pron:"[새터데이]"},{ko:"일요일",en:"Sunday",pron:"[선데이]"},{ko:"주말",en:"Weekend",pron:"[위켄드]"},{ko:"평일",en:"Weekday",pron:"[위크데이]"},{ko:"1월",en:"January",pron:"[재뉴어리]"},{ko:"2월",en:"February",pron:"[페브루어리]"},{ko:"3월",en:"March",pron:"[마치]"},{ko:"4월",en:"April",pron:"[에이프릴]"},
+  {ko:"5월",en:"May",pron:"[메이]"},{ko:"6월",en:"June",pron:"[준]"},{ko:"7월",en:"July",pron:"[줄라이]"},{ko:"8월",en:"August",pron:"[오거스트]"},{ko:"9월",en:"September",pron:"[셉템버]"},{ko:"10월",en:"October",pron:"[옥토버]"},{ko:"11월",en:"November",pron:"[노벰버]"},{ko:"12월",en:"December",pron:"[디셈버]"},{ko:"생일",en:"Birthday",pron:"[버스데이]"},{ko:"기념일",en:"Anniversary",pron:"[애니버서리]"},
+  {ko:"명절",en:"Holiday",pron:"[할리데이]"},{ko:"크리스마스",en:"Christmas",pron:"[크리스마스]"},{ko:"새해",en:"New Year",pron:"[뉴 이어]"},{ko:"추석",en:"Chuseok",pron:"[추석]"},{ko:"설날",en:"New Year's Day",pron:"[뉴 이어스 데이]"},{ko:"어린이날",en:"Children's Day",pron:"[칠드런스 데이]"},{ko:"어버이날",en:"Parents' Day",pron:"[페런츠 데이]"},{ko:"졸업식",en:"Graduation",pron:"[그래주에이션]"},{ko:"입학식",en:"Entrance ceremony",pron:"[엔트런스 세레모니]"},{ko:"운동회",en:"Sports day",pron:"[스포츠 데이]"},
+  {ko:"발표회",en:"Recital",pron:"[리사이틀]"},{ko:"소풍",en:"Picnic",pron:"[피크닉]"},{ko:"수학여행",en:"Field trip",pron:"[필드 트립]"},{ko:"캠프",en:"Camp",pron:"[캠프]"},{ko:"축하하다",en:"Celebrate",pron:"[셀러브레이트]"},{ko:"초대하다",en:"Invite",pron:"[인바이트]"},{ko:"선물하다",en:"Gift",pron:"[기프트]"},{ko:"파티하다",en:"Party",pron:"[파티]"},{ko:"케이크",en:"Cake",pron:"[케이크]"},{ko:"풍선",en:"Balloon",pron:"[벌룬]"},
+  {ko:"장식",en:"Decoration",pron:"[데코레이션]"},{ko:"촛불",en:"Candle",pron:"[캔들]"},{ko:"카드",en:"Card",pron:"[카드]"},{ko:"사진찍다",en:"Take a photo",pron:"[테이크 어 포토]"},{ko:"추억",en:"Memory",pron:"[메모리]"},{ko:"과거",en:"Past",pron:"[패스트]"},{ko:"현재",en:"Present",pron:"[프레전트]"},{ko:"미래",en:"Future",pron:"[퓨처]"},{ko:"역사",en:"History",pron:"[히스토리]"},{ko:"전통",en:"Tradition",pron:"[트래디션]"},
+  {ko:"문화",en:"Culture",pron:"[컬처]"},{ko:"예절",en:"Manners",pron:"[매너스]"},{ko:"인사하다",en:"Greet",pron:"[그릿]"},{ko:"절하다",en:"Bow",pron:"[보]"},{ko:"박수치다",en:"Clap",pron:"[클랩]"},{ko:"웃다",en:"Laugh",pron:"[래프]"},{ko:"노래하다",en:"Sing",pron:"[싱]"},{ko:"춤추다",en:"Dance",pron:"[댄스]"},{ko:"게임하다",en:"Play game",pron:"[플레이 게임]"},{ko:"선물받다",en:"Receive gift",pron:"[리시브 기프트]"},
+  {ko:"깜짝놀라다",en:"Be surprised",pron:"[비 서프라이즈드]"},{ko:"모이다",en:"Gather",pron:"[개더]"},{ko:"즐기다",en:"Enjoy",pron:"[인조이]"},{ko:"행복하다",en:"Be happy",pron:"[비 해피]"},{ko:"감사하다",en:"Thank",pron:"[땡크]"},{ko:"인사말",en:"Greeting",pron:"[그리팅]"},{ko:"소원",en:"Wish",pron:"[위시]"},{ko:"불꽃놀이",en:"Fireworks",pron:"[파이어웍스]"},{ko:"퍼레이드",en:"Parade",pron:"[퍼레이드]"},{ko:"공연",en:"Performance",pron:"[퍼포먼스]"},
+  {ko:"행사",en:"Event",pron:"[이벤트]"},
+  // LEVEL 10
+  {ko:"컴퓨터",en:"Computer",pron:"[컴퓨터]"},{ko:"스마트폰",en:"Smartphone",pron:"[스마트폰]"},{ko:"태블릿",en:"Tablet",pron:"[태블릿]"},{ko:"인터넷",en:"Internet",pron:"[인터넷]"},{ko:"소프트웨어",en:"Software",pron:"[소프트웨어]"},{ko:"하드웨어",en:"Hardware",pron:"[하드웨어]"},{ko:"앱",en:"App",pron:"[앱]"},{ko:"웹사이트",en:"Website",pron:"[웹사이트]"},{ko:"이메일",en:"Email",pron:"[이메일]"},{ko:"메시지",en:"Message",pron:"[메시지]"},
+  {ko:"검색하다",en:"Search",pron:"[서치]"},{ko:"클릭하다",en:"Click",pron:"[클릭]"},{ko:"다운로드",en:"Download",pron:"[다운로드]"},{ko:"업로드",en:"Upload",pron:"[업로드]"},{ko:"저장하다",en:"Save",pron:"[세이브]"},{ko:"삭제하다",en:"Delete",pron:"[딜릿]"},{ko:"로그인",en:"Login",pron:"[로그인]"},{ko:"비밀번호",en:"Password",pron:"[패스워드]"},{ko:"카메라",en:"Camera",pron:"[카메라]"},{ko:"사진",en:"Photo",pron:"[포토]"},
+  {ko:"동영상",en:"Video",pron:"[비디오]"},{ko:"음악",en:"Music",pron:"[뮤직]"},{ko:"게임",en:"Game",pron:"[게임]"},{ko:"SNS",en:"SNS",pron:"[에스엔에스]"},{ko:"채팅",en:"Chat",pron:"[챗]"},{ko:"방송",en:"Broadcast",pron:"[브로드캐스트]"},{ko:"신문",en:"Newspaper",pron:"[뉴스페이퍼]"},{ko:"잡지",en:"Magazine",pron:"[매거진]"},{ko:"광고",en:"Advertisement",pron:"[애드버타이즈먼트]"},{ko:"정보",en:"Information",pron:"[인포메이션]"},
+  {ko:"사회",en:"Society",pron:"[소사이어티]"},{ko:"커뮤니티",en:"Community",pron:"[커뮤니티]"},{ko:"봉사하다",en:"Volunteer",pron:"[볼런티어]"},{ko:"기부하다",en:"Donate",pron:"[도네이트]"},{ko:"돕다",en:"Help",pron:"[헬프]"},{ko:"나누다",en:"Share",pron:"[쉐어]"},{ko:"정치",en:"Politics",pron:"[폴리틱스]"},{ko:"경제",en:"Economy",pron:"[이코노미]"},{ko:"법",en:"Law",pron:"[로]"},{ko:"권리",en:"Right",pron:"[라이트]"},
+  {ko:"의무",en:"Duty",pron:"[듀티]"},{ko:"투표하다",en:"Vote",pron:"[보트]"},{ko:"선거",en:"Election",pron:"[일렉션]"},{ko:"정부",en:"Government",pron:"[거버먼트]"},{ko:"대통령",en:"President",pron:"[프레지던트]"},{ko:"국회",en:"Parliament",pron:"[팔리어먼트]"},{ko:"세금",en:"Tax",pron:"[택스]"},{ko:"복지",en:"Welfare",pron:"[웰페어]"},{ko:"교육",en:"Education",pron:"[에듀케이션]"},{ko:"의료",en:"Healthcare",pron:"[헬스케어]"},
+  {ko:"평등",en:"Equality",pron:"[이퀄리티]"},{ko:"자유",en:"Freedom",pron:"[프리덤]"},{ko:"민주주의",en:"Democracy",pron:"[디모크러시]"},{ko:"인권",en:"Human rights",pron:"[휴먼 라이츠]"},{ko:"평화",en:"Peace",pron:"[피스]"},{ko:"전쟁",en:"War",pron:"[워]"},{ko:"외교",en:"Diplomacy",pron:"[디플로머시]"},{ko:"무역",en:"Trade",pron:"[트레이드]"},{ko:"경쟁",en:"Competition",pron:"[컴피티션]"},{ko:"협력",en:"Collaboration",pron:"[콜래보레이션]"},
+  {ko:"혁신",en:"Innovation",pron:"[이노베이션]"},{ko:"발전",en:"Development",pron:"[디벨롭먼트]"},{ko:"인공지능",en:"AI",pron:"[에이아이]"},{ko:"로봇",en:"Robot",pron:"[로봇]"},{ko:"우주",en:"Space",pron:"[스페이스]"},{ko:"과학기술",en:"Technology",pron:"[테크놀로지]"},{ko:"실험",en:"Experiment",pron:"[익스페리먼트]"},{ko:"발명",en:"Invention",pron:"[인벤션]"},{ko:"발견",en:"Discovery",pron:"[디스커버리]"},{ko:"연구",en:"Research",pron:"[리서치]"},
+  {ko:"데이터",en:"Data",pron:"[데이터]"},{ko:"코딩",en:"Coding",pron:"[코딩]"},{ko:"프로그램",en:"Program",pron:"[프로그램]"},{ko:"알고리즘",en:"Algorithm",pron:"[알고리즘]"},{ko:"디지털",en:"Digital",pron:"[디지털]"},{ko:"온라인",en:"Online",pron:"[온라인]"},{ko:"가상현실",en:"Virtual reality",pron:"[버추얼 리얼리티]"},{ko:"증강현실",en:"Augmented reality",pron:"[오그멘티드 리얼리티]"},{ko:"클라우드",en:"Cloud",pron:"[클라우드]"},{ko:"보안",en:"Security",pron:"[시큐리티]"},
+  {ko:"해킹",en:"Hacking",pron:"[해킹]"},{ko:"바이러스",en:"Virus",pron:"[바이러스]"},{ko:"백신",en:"Vaccine",pron:"[백신]"},{ko:"미래",en:"Future",pron:"[퓨처]"},{ko:"꿈",en:"Dream",pron:"[드림]"},{ko:"목표",en:"Goal",pron:"[골]"},{ko:"도전",en:"Challenge",pron:"[챌린지]"},{ko:"성취",en:"Achievement",pron:"[어치브먼트]"},{ko:"세계",en:"World",pron:"[월드]"},{ko:"글로벌",en:"Global",pron:"[글로벌]"},
+  {ko:"다양성",en:"Diversity",pron:"[다이버시티]"},{ko:"포용",en:"Inclusion",pron:"[인클루전]"},{ko:"지속가능",en:"Sustainable",pron:"[서스테이너블]"},{ko:"친환경",en:"Eco-friendly",pron:"[에코 프렌들리]"},{ko:"탄소",en:"Carbon",pron:"[카본]"},{ko:"기후변화",en:"Climate change",pron:"[클라이밋 체인지]"},
+];
+
+const LEVELS = [
+  {name:"Lv.1 나와 가족",    words:ALL_WORDS.slice(0,100)},
+  {name:"Lv.2 학교와 색깔",  words:ALL_WORDS.slice(100,200)},
+  {name:"Lv.3 음식과 식사",  words:ALL_WORDS.slice(200,300)},
+  {name:"Lv.4 동물과 자연",  words:ALL_WORDS.slice(300,400)},
+  {name:"Lv.5 집과 장소",    words:ALL_WORDS.slice(400,500)},
+  {name:"Lv.6 신체와 감정",  words:ALL_WORDS.slice(500,600)},
+  {name:"Lv.7 옷과 취미",    words:ALL_WORDS.slice(600,700)},
+  {name:"Lv.8 교통과 직업",  words:ALL_WORDS.slice(700,800)},
+  {name:"Lv.9 시간과 행사",  words:ALL_WORDS.slice(800,900)},
+  {name:"Lv.10 기술과 사회", words:ALL_WORDS.slice(900,1000)},
+];
+
+// ══════════════════════════════════════════
+//  상태 (localStorage로 유지)
+// ══════════════════════════════════════════
+function loadState() {
+  try {
+    return JSON.parse(localStorage.getItem('wordAppState') || '{}');
+  } catch { return {}; }
+}
+function saveState() {
+  localStorage.setItem('wordAppState', JSON.stringify({
+    levelIdx: state.levelIdx,
+    idx: state.idx,
+    learned: [...state.learned],
+    favorites: [...state.favorites],
+  }));
+}
+
+const saved = loadState();
+const state = {
+  mode: 'study',
+  levelIdx: saved.levelIdx || 0,
+  idx: saved.idx || 0,
+  isFront: true,
+  learned: new Set(saved.learned || []),
+  favorites: new Set((saved.favorites || []).map(f => JSON.stringify(f))),
+  quizTotal: 0,
+  quizCorrect: 0,
+  quizAnswered: false,
+  quizChoices: [],
+};
+const favState = { idx: 0, isFront: true };
+
+function curWords() { return LEVELS[state.levelIdx].words; }
+function curWord()  { return curWords()[state.idx]; }
+function learnedKey(lv, wi) { return `${lv},${wi}`; }
+function favKey(lv, wi)     { return JSON.stringify([lv, wi]); }
+
+// ══════════════════════════════════════════
+//  진도 업데이트
+// ══════════════════════════════════════════
+function updateProgress() {
+  const lv = state.levelIdx;
+  const total = curWords().length;
+  const done = [...state.learned].filter(k => k.startsWith(`${lv},`)).length;
+  document.getElementById('levelName').textContent = LEVELS[lv].name;
+  document.getElementById('progressLabel').textContent = `학습 진도: ${done} / ${total} 단어`;
+  document.getElementById('progressFill').style.width = `${total ? done/total*100 : 0}%`;
+}
+
+// ══════════════════════════════════════════
+//  탭 전환
+// ══════════════════════════════════════════
+function switchMode(mode) {
+  state.mode = mode;
+  ['study','quiz','fav'].forEach(m => {
+    document.getElementById(`view-${m}`).style.display = m === mode ? '' : 'none';
+    document.getElementById(`tab-${m}`).classList.toggle('active', m === mode);
+  });
+  if (mode === 'study') { state.idx = Math.min(state.idx, curWords().length-1); refreshStudyCard(); }
+  else if (mode === 'quiz') { state.quizTotal=0; state.quizCorrect=0; state.idx=Math.floor(Math.random()*curWords().length); loadQuiz(); }
+  else if (mode === 'fav') { favState.idx=0; refreshFavCard(); }
+}
+
+// ══════════════════════════════════════════
+//  학습 모드
+// ══════════════════════════════════════════
+function refreshStudyCard() {
+  const words = curWords(), idx = state.idx, word = words[idx];
+  const key = learnedKey(state.levelIdx, idx);
+  state.isFront = true;
+  document.getElementById('cardMain').textContent = word.ko;
+  document.getElementById('cardSub').textContent = '';
+  document.getElementById('cardHint').textContent = '탭하여 뒤집기';
+  document.getElementById('studyCard').style.background = '#fff';
+  document.getElementById('cardMain').style.color = '#1A1A2E';
+  const isFav = state.favorites.has(favKey(state.levelIdx, idx));
+  document.getElementById('favBtn').textContent = isFav ? '★' : '☆';
+  document.getElementById('favBtn').style.color = isFav ? '#FFC107' : '#9CA3AF';
+  document.getElementById('studyCounter').textContent = `${idx+1} / ${words.length}`;
+  state.learned.add(key);
+  updateProgress();
+  saveState();
+}
+
+function flipStudyCard() {
+  const word = curWord();
+  if (state.isFront) {
+    document.getElementById('cardMain').textContent = word.en;
+    document.getElementById('cardSub').textContent = word.pron;
+    document.getElementById('studyCard').style.background = '#EEF2FF';
+    document.getElementById('cardMain').style.color = '#3D5AFE';
+    document.getElementById('cardHint').textContent = '탭하여 한국어 보기';
+  } else {
+    document.getElementById('cardMain').textContent = word.ko;
+    document.getElementById('cardSub').textContent = '';
+    document.getElementById('studyCard').style.background = '#fff';
+    document.getElementById('cardMain').style.color = '#1A1A2E';
+    document.getElementById('cardHint').textContent = '탭하여 뒤집기';
+  }
+  state.isFront = !state.isFront;
+}
+
+function moveStudy(delta) {
+  const words = curWords();
+  state.idx = (state.idx + delta + words.length) % words.length;
+  refreshStudyCard();
+}
+
+function toggleFav() {
+  const k = favKey(state.levelIdx, state.idx);
+  if (state.favorites.has(k)) state.favorites.delete(k);
+  else state.favorites.add(k);
+  refreshStudyCard();
+}
+
+function speakWord() {
+  const word = curWord().en;
+  if ('speechSynthesis' in window) {
+    const u = new SpeechSynthesisUtterance(word);
+    u.lang = 'en-US'; u.rate = 0.9;
+    window.speechSynthesis.speak(u);
+  }
+}
+
+// ══════════════════════════════════════════
+//  퀴즈 모드
+// ══════════════════════════════════════════
+function loadQuiz() {
+  const words = curWords();
+  if (words.length < 4) return;
+  state.quizAnswered = false;
+  state.quizTotal++;
+  const correct = words[state.idx];
+  const wrongs = words.filter(w => w !== correct).sort(() => Math.random()-0.5).slice(0,3);
+  const choices = [...wrongs, correct].sort(() => Math.random()-0.5);
+  state.quizChoices = choices;
+
+  document.getElementById('quizQuestion').textContent = `"${correct.ko}"를\n영어로 쓰면?`;
+  document.getElementById('quizCounter').textContent = `${LEVELS[state.levelIdx].name}  |  문제 ${state.quizTotal}번`;
+  document.getElementById('quizScore').textContent = `정답 ${state.quizCorrect}개`;
+  document.getElementById('quizResult').textContent = '';
+  document.getElementById('quizNextBtn').style.display = 'none';
+
+  const area = document.getElementById('choiceArea');
+  area.innerHTML = '';
+  choices.forEach((ch, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'choice-btn';
+    btn.textContent = ch.en;
+    btn.onclick = () => checkQuiz(ch);
+    area.appendChild(btn);
+  });
+}
+
+function checkQuiz(chosen) {
+  if (state.quizAnswered) return;
+  state.quizAnswered = true;
+  const correct = curWord();
+  const ok = chosen.en === correct.en;
+  if (ok) { state.quizCorrect++; document.getElementById('quizResult').textContent = '🎉 정답!'; document.getElementById('quizResult').style.color = '#2E7D32'; }
+  else { document.getElementById('quizResult').textContent = `❌ 틀렸어요!  정답: ${correct.en}`; document.getElementById('quizResult').style.color = '#C62828'; }
+
+  const btns = document.getElementById('choiceArea').querySelectorAll('.choice-btn');
+  btns.forEach((btn, i) => {
+    btn.classList.add('disabled');
+    if (state.quizChoices[i].en === correct.en) btn.classList.add('correct');
+    else if (state.quizChoices[i].en === chosen.en && !ok) btn.classList.add('wrong');
+  });
+
+  document.getElementById('quizScore').textContent = `정답 ${state.quizCorrect}개`;
+  document.getElementById('quizNextBtn').style.display = 'block';
+  state.learned.add(learnedKey(state.levelIdx, state.idx));
+  updateProgress(); saveState();
+}
+
+function nextQuiz() {
+  const words = curWords();
+  state.idx = (state.idx + 1) % words.length;
+  loadQuiz();
+}
+
+// ══════════════════════════════════════════
+//  즐겨찾기 모드
+// ══════════════════════════════════════════
+function getFavList() {
+  const result = [];
+  for (const k of state.favorites) {
+    const [lv, wi] = JSON.parse(k);
+    if (lv < LEVELS.length && wi < LEVELS[lv].words.length)
+      result.push({word: LEVELS[lv].words[wi], lv, wi});
+  }
+  return result;
+}
+
+function refreshFavCard() {
+  const favs = getFavList();
+  if (!favs.length) {
+    document.getElementById('favEmpty').style.display = '';
+    document.getElementById('favContent').style.display = 'none';
+    return;
+  }
+  document.getElementById('favEmpty').style.display = 'none';
+  document.getElementById('favContent').style.display = '';
+  if (favState.idx >= favs.length) favState.idx = 0;
+  const {word} = favs[favState.idx];
+  favState.isFront = true;
+  document.getElementById('favCardMain').textContent = word.ko;
+  document.getElementById('favCardSub').textContent = '';
+  document.getElementById('favCard').style.background = '#FFF8E1';
+  document.getElementById('favCardMain').style.color = '#1A1A2E';
+  document.getElementById('favCardHint').textContent = '탭하여 뒤집기';
+  document.getElementById('favCounter').textContent = `${favState.idx+1} / ${favs.length}`;
+}
+
+function flipFavCard() {
+  const favs = getFavList();
+  if (!favs.length) return;
+  const {word} = favs[favState.idx];
+  if (favState.isFront) {
+    document.getElementById('favCardMain').textContent = word.en;
+    document.getElementById('favCardSub').textContent = word.pron;
+    document.getElementById('favCard').style.background = '#FFF3E0';
+    document.getElementById('favCardMain').style.color = '#F57C00';
+    document.getElementById('favCardHint').textContent = '탭하여 한국어 보기';
+  } else {
+    document.getElementById('favCardMain').textContent = word.ko;
+    document.getElementById('favCardSub').textContent = '';
+    document.getElementById('favCard').style.background = '#FFF8E1';
+    document.getElementById('favCardMain').style.color = '#1A1A2E';
+    document.getElementById('favCardHint').textContent = '탭하여 뒤집기';
+  }
+  favState.isFront = !favState.isFront;
+}
+
+function moveFav(delta) {
+  const favs = getFavList();
+  if (!favs.length) return;
+  favState.idx = (favState.idx + delta + favs.length) % favs.length;
+  refreshFavCard();
+}
+
+function removeFav() {
+  const favs = getFavList();
+  if (!favs.length) return;
+  const {lv, wi} = favs[favState.idx];
+  state.favorites.delete(favKey(lv, wi));
+  saveState();
+  refreshFavCard();
+}
+
+function favSpeak() {
+  const favs = getFavList();
+  if (!favs.length) return;
+  const word = favs[favState.idx].word.en;
+  if ('speechSynthesis' in window) {
+    const u = new SpeechSynthesisUtterance(word);
+    u.lang = 'en-US'; u.rate = 0.9;
+    window.speechSynthesis.speak(u);
+  }
+}
+
+// ══════════════════════════════════════════
+//  레벨 오버레이
+// ══════════════════════════════════════════
+function showLevelOverlay() {
+  const grid = document.getElementById('levelGrid');
+  grid.innerHTML = '';
+  LEVELS.forEach((lv, i) => {
+    const total = lv.words.length;
+    const done = [...state.learned].filter(k => k.startsWith(`${i},`)).length;
+    const pct = total ? Math.round(done/total*100) : 0;
+    const isCur = i === state.levelIdx;
+    const card = document.createElement('div');
+    card.className = `level-card${isCur ? ' current' : ''}`;
+    card.innerHTML = `
+      <div class="level-card-name">${lv.name}</div>
+      <div class="level-card-progress">${done}/${total} (${pct}%)</div>
+      <div class="level-pbar-bg"><div class="level-pbar-fill" style="width:${pct}%"></div></div>
+    `;
+    card.onclick = () => selectLevel(i);
+    grid.appendChild(card);
+  });
+  document.getElementById('levelOverlay').classList.add('show');
+}
+
+function hideLevelOverlay(e) {
+  if (!e || e.target === document.getElementById('levelOverlay'))
+    document.getElementById('levelOverlay').classList.remove('show');
+}
+
+function selectLevel(idx) {
+  state.levelIdx = idx; state.idx = 0; state.isFront = true;
+  document.getElementById('levelOverlay').classList.remove('show');
+  updateProgress();
+  if (state.mode === 'study') refreshStudyCard();
+  else if (state.mode === 'quiz') { state.quizTotal=0; state.quizCorrect=0; loadQuiz(); }
+  else refreshFavCard();
+  saveState();
+}
+
+// ══════════════════════════════════════════
+//  Service Worker 등록
+// ══════════════════════════════════════════
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(console.error);
+}
+
+// ══════════════════════════════════════════
+//  초기화
+// ══════════════════════════════════════════
+updateProgress();
+refreshStudyCard();
+</script>
+</body>
+</html>
